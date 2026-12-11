@@ -36,7 +36,7 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
     const { data: playerRows } = await supabase
       .from('player_registrations')
       .select('*')
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: true })
     setPlayers(playerRows ?? [])
   }, [])
 
@@ -389,25 +389,83 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
         )}
       </section>
 
-      {/* Off-screen A4 pages (1 form = 1 full A4 page) for direct PDF generation */}
+      {/* Off-screen A4 pages (6 players per page, 2-column card grid) for PDF generation */}
       <div
         ref={pdfContainerRef}
         aria-hidden="true"
         className="pointer-events-none fixed top-0 -left-[9999px] space-y-4 bg-white"
       >
-        {players.map((p, idx) => (
-          <div key={p.id}>
-            <SubmittedFormCard
-              player={p}
-              index={idx}
-              organizer={settings.organizer}
-              title={settings.title}
-              entryFee={settings.entry_fee}
-              contacts={settings.contact_numbers}
-              fullPage
-            />
-          </div>
-        ))}
+        {Array.from(
+          { length: Math.ceil(players.length / 6) },
+          (_, pageIdx) => {
+            const pagePlayers = players.slice(pageIdx * 6, pageIdx * 6 + 6)
+            return (
+              <div
+                key={`pdf-page-${pageIdx}`}
+                className="flex h-[1122px] w-[794px] flex-col bg-[#f8fafc] px-7 py-6 text-slate-900"
+              >
+                <div className="mb-4 text-center">
+                  <h1 className="text-xl font-black text-[#e05d44]">
+                    {settings.organizer}
+                  </h1>
+                  <p className="mt-0.5 text-xs font-bold text-slate-700">
+                    All Players
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {pagePlayers.map((p, i) => {
+                    const num = pageIdx * 6 + i + 1
+                    return (
+                      <div
+                        key={p.id}
+                        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+                      >
+                        <div className="flex h-44 w-full items-center justify-center bg-slate-100">
+                          {p.photo_url ? (
+                            <img
+                              src={p.photo_url}
+                              alt={p.name}
+                              crossOrigin="anonymous"
+                              className="h-44 w-36 object-cover"
+                            />
+                          ) : (
+                            <span className="text-xs font-bold text-slate-400">
+                              No Photo
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-0.5 px-3 py-2.5 text-center">
+                          <p className="text-xs font-bold text-[#e05d44]">
+                            No: {num}
+                          </p>
+                          <p className="truncate text-sm font-black text-slate-900">
+                            {p.name}
+                          </p>
+                          <p className="text-xs font-bold text-slate-700">
+                            {p.position}
+                          </p>
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Mobile:{' '}
+                            <span className="font-bold text-slate-800">
+                              {p.mobile}
+                            </span>
+                          </p>
+                          <p className="text-[11px] font-medium text-slate-500">
+                            Village:{' '}
+                            <span className="font-bold text-slate-800">
+                              {p.village}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          },
+        )}
       </div>
     </>
   )

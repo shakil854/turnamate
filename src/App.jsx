@@ -149,7 +149,6 @@ function App() {
               userId={session?.user?.id ?? null}
               organizer={settings.organizer}
               title={settings.title}
-              onRequireAuth={() => setShowAuthOrAdmin(true)}
             />
           </>
         )}

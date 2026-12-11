@@ -11,7 +11,7 @@ const POSITIONS = [
   'લેફ્ટ કવર',
 ]
 
-export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
+export function PlayerForm({ userId, organizer, title }) {
   const [name, setName] = useState('')
   const [village, setVillage] = useState('')
   const [mobile, setMobile] = useState('')
@@ -71,15 +71,6 @@ export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setFeedback(null)
-
-    if (!userId) {
-      setFeedback({
-        type: 'error',
-        text: 'ફોર્મ સબમિટ કરવા માટે પહેલા Login અથવા Register કરો.',
-      })
-      onRequireAuth?.()
-      return
-    }
 
     if (!position) {
       setFeedback({ type: 'error', text: 'કૃપા કરીને તમારી જગ્યા પસંદ કરો.' })
@@ -166,21 +157,6 @@ export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
           }`}
         >
           {feedback.text}
-        </div>
-      )}
-
-      {!userId && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5">
-          <p className="text-xs font-bold text-amber-200 sm:text-sm">
-            ફોર્મ સબમિટ કરવા માટે Login / Register જરૂરી છે.
-          </p>
-          <button
-            type="button"
-            onClick={onRequireAuth}
-            className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-black text-slate-950 transition hover:bg-amber-300"
-          >
-            Login / Register
-          </button>
         </div>
       )}
 
@@ -279,11 +255,7 @@ export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
           disabled={submitting}
           className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:brightness-105 disabled:opacity-50"
         >
-          {submitting
-            ? 'સબમિટ થઈ રહ્યું છે...'
-            : userId
-              ? 'ફોર્મ સબમિટ કરો'
-              : 'ફોર્મ સબમિટ કરો (Login જરૂરી)'}
+          {submitting ? 'સબમિટ થઈ રહ્યું છે...' : 'ફોર્મ સબમિટ કરો'}
         </button>
       </form>
 
