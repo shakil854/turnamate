@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { SubmittedFormCard } from './SubmittedFormCard'
 
 const POSITIONS = [
   'નેટી',
@@ -10,7 +11,7 @@ const POSITIONS = [
   'લેફ્ટ કવર',
 ]
 
-export function PlayerForm() {
+export function PlayerForm({ userId, organizer, title }) {
   const [name, setName] = useState('')
   const [village, setVillage] = useState('')
   const [mobile, setMobile] = useState('')
@@ -19,7 +20,37 @@ export function PlayerForm() {
   const [photoPreview, setPhotoPreview] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState(null)
+  const [myForms, setMyForms] = useState([])
   const fileInputRef = useRef(null)
+
+  const loadMyForms = useCallback(async () => {
+    if (!userId) {
+      setMyForms([])
+      return
+    }
+    const { data } = await supabase
+      .from('player_registrations')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+    setMyForms(data ?? [])
+  }, [userId])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!userId) return undefined
+    supabase
+      .from('player_registrations')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (!cancelled) setMyForms(data ?? [])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
 
   const handlePhotoChange = (e) => {
     const file = e.target.files?.[0]
@@ -79,6 +110,7 @@ export function PlayerForm() {
         mobile: mobile.trim(),
         position,
         photo_url: publicUrlData.publicUrl,
+        user_id: userId ?? null,
       },
     ])
 
@@ -102,6 +134,7 @@ export function PlayerForm() {
       type: 'success',
       text: 'તમારું ફોર્મ સફળતાપૂર્વક સબમિટ થઈ ગયું છે!',
     })
+    loadMyForms()
   }
 
   return (
@@ -225,6 +258,25 @@ export function PlayerForm() {
           {submitting ? 'સબમિટ થઈ રહ્યું છે...' : 'ફોર્મ સબમિટ કરો'}
         </button>
       </form>
+
+      {userId && myForms.length > 0 && (
+        <div className="mt-6 border-t border-slate-800 pt-5">
+          <h3 className="text-sm font-extrabold text-sky-200 sm:text-base">
+            તમારા ભરેલા ફોર્મ ({myForms.length})
+          </h3>
+          <div className="mt-3 grid gap-4 md:grid-cols-2">
+            {myForms.map((item, idx) => (
+              <SubmittedFormCard
+                key={item.id}
+                player={item}
+                index={idx}
+                organizer={organizer}
+                title={title}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }
