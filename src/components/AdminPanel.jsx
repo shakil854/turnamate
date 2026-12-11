@@ -10,7 +10,8 @@ export function AdminPanel({ settings, onSettingsUpdated, onTeamsUpdated }) {
   const [password, setPassword] = useState('')
   const [authMsg, setAuthMsg] = useState(null)
 
-  const [tab, setTab] = useState('teams')
+  const [tab, setTab] = useState('players')
+  const [players, setPlayers] = useState([])
   const [teams, setTeams] = useState([])
   const [sponsors, setSponsors] = useState([])
   const [settingsForm, setSettingsForm] = useState({
@@ -29,7 +30,11 @@ export function AdminPanel({ settings, onSettingsUpdated, onTeamsUpdated }) {
   const [savingSettings, setSavingSettings] = useState(false)
 
   const loadAdminData = useCallback(async () => {
-    const [{ data: teamRows }, { data: sponsorRows }] = await Promise.all([
+    const [{ data: playerRows }, { data: teamRows }, { data: sponsorRows }] = await Promise.all([
+      supabase
+        .from('player_registrations')
+        .select('*')
+        .order('created_at', { ascending: false }),
       supabase
         .from('team_registrations')
         .select('*')
@@ -39,6 +44,7 @@ export function AdminPanel({ settings, onSettingsUpdated, onTeamsUpdated }) {
         .select('*')
         .order('created_at', { ascending: false }),
     ])
+    setPlayers(playerRows ?? [])
     setTeams(teamRows ?? [])
     setSponsors(sponsorRows ?? [])
   }, [])
@@ -106,6 +112,11 @@ export function AdminPanel({ settings, onSettingsUpdated, onTeamsUpdated }) {
         setAuthMsg({ type: 'success', text: 'Account created and signed in!' })
       }
     }
+  }
+
+  const deletePlayer = async (id) => {
+    await supabase.from('player_registrations').delete().eq('id', id)
+    await loadAdminData()
   }
 
   const updateTeam = async (id, patch) => {
@@ -266,50 +277,117 @@ export function AdminPanel({ settings, onSettingsUpdated, onTeamsUpdated }) {
   }
 
   return (
-    <section className="rounded-3xl border border-blue-800/60 bg-slate-900/95 p-6 shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-        <div>
-          <h2 className="text-xl font-extrabold text-white">Admin Dashboard</h2>
-          <p className="text-xs text-slate-400">{session.user.email}</p>
+    <>
+      <section className="rounded-3xl border border-blue-800/60 bg-slate-900/95 p-6 shadow-xl print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 className="text-xl font-extrabold text-white">Admin Dashboard</h2>
+            <p className="text-xs text-slate-400">{session.user.email}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {players.length > 0 && (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 shadow transition hover:bg-emerald-400"
+              >
+                📄 બધા ફોર્મની PDF (ફોટો સાથે)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={() => supabase.auth.signOut()}
-          className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-slate-700"
-        >
-          Sign Out
-        </button>
-      </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setTab('teams')}
-          className={`rounded-xl px-4 py-2 text-xs font-bold ${
-            tab === 'teams' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          Teams ({teams.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('sponsors')}
-          className={`rounded-xl px-4 py-2 text-xs font-bold ${
-            tab === 'sponsors' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          Sponsorships ({sponsors.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('settings')}
-          className={`rounded-xl px-4 py-2 text-xs font-bold ${
-            tab === 'settings' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          Poster Settings
-        </button>
-      </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setTab('players')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              tab === 'players' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            ખેલાડી ફોર્મ ({players.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('teams')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              tab === 'teams' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            Teams ({teams.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('sponsors')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              tab === 'sponsors' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            Sponsorships ({sponsors.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('settings')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              tab === 'settings' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            Poster Settings
+          </button>
+        </div>
+
+        {tab === 'players' && (
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            {players.length === 0 ? (
+              <p className="text-sm text-slate-400 sm:col-span-2">
+                હજુ સુધી કોઈ ખેલાડી ફોર્મ સબમિટ થયું નથી.
+              </p>
+            ) : (
+              players.map((p, idx) => (
+                <div
+                  key={p.id}
+                  className="flex items-center gap-3.5 rounded-2xl border border-slate-800 bg-slate-950 p-3.5"
+                >
+                  {p.photo_url ? (
+                    <img
+                      src={p.photo_url}
+                      alt={p.name}
+                      className="h-16 w-16 shrink-0 rounded-xl border border-slate-700 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-xl">
+                      🏐
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-extrabold text-white">
+                      {idx + 1}. {p.name}
+                    </p>
+                    <p className="text-xs text-slate-300">ગામ: {p.village}</p>
+                    <p className="text-xs text-slate-300">મોબાઇલ: {p.mobile}</p>
+                    <span className="mt-1 inline-block rounded bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">
+                      જગ્યા: {p.position}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deletePlayer(p.id)}
+                    className="shrink-0 rounded-lg bg-red-600/80 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-red-600"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
       {tab === 'teams' && (
         <div className="mt-5 space-y-3">
@@ -502,6 +580,53 @@ export function AdminPanel({ settings, onSettingsUpdated, onTeamsUpdated }) {
           </div>
         </form>
       )}
-    </section>
+      </section>
+
+      {/* Printable PDF layout (all players with photos) */}
+      <section className="hidden bg-white text-slate-900 print:block">
+        <div className="mb-4 border-b-2 border-slate-800 pb-3 text-center">
+          <p className="text-sm font-bold text-red-700">{settings.organizer}</p>
+          <h1 className="text-xl font-black text-slate-900">{settings.title}</h1>
+          <p className="mt-1 text-xs font-semibold text-slate-600">
+            કુલ ખેલાડી ફોર્મ: {players.length}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {players.map((p, idx) => (
+            <div
+              key={p.id}
+              className="flex items-center gap-3 rounded-lg border border-slate-300 p-2.5 break-inside-avoid"
+            >
+              {p.photo_url ? (
+                <img
+                  src={p.photo_url}
+                  alt={p.name}
+                  className="h-20 w-20 shrink-0 rounded-md border border-slate-300 object-cover"
+                />
+              ) : (
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-slate-100 text-xs text-slate-500">
+                  No Photo
+                </div>
+              )}
+              <div className="min-w-0 flex-1 text-xs leading-relaxed">
+                <p className="text-sm font-black text-slate-900">
+                  {idx + 1}. {p.name}
+                </p>
+                <p>
+                  <span className="font-bold">ગામ:</span> {p.village}
+                </p>
+                <p>
+                  <span className="font-bold">મોબાઇલ:</span> {p.mobile}
+                </p>
+                <p>
+                  <span className="font-bold">જગ્યા:</span> {p.position}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
   )
 }

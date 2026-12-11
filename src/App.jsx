@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AdminPanel } from './components/AdminPanel'
+import { PlayerForm } from './components/PlayerForm'
 import { PosterHero } from './components/PosterHero'
 import { supabase } from './lib/supabase'
 
@@ -51,7 +52,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#050d26] text-slate-100">
-      <nav className="border-b border-blue-900/50 bg-[#050d26]/90 backdrop-blur">
+      <nav className="border-b border-blue-900/50 bg-[#050d26]/90 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <span className="text-lg sm:text-xl" aria-hidden="true">
@@ -79,7 +80,10 @@ function App() {
             onSettingsUpdated={fetchPublicData}
           />
         ) : (
-          <PosterHero settings={settings} />
+          <>
+            <PosterHero settings={settings} />
+            <PlayerForm />
+          </>
         )}
       </main>
     </div>
