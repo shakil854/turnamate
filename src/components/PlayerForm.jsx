@@ -169,24 +169,22 @@ export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
         </div>
       )}
 
-      {!userId ? (
-        <div className="mt-5 rounded-2xl border border-amber-400/30 bg-slate-950/90 p-5 text-center">
-          <p className="text-sm font-extrabold text-white sm:text-base">
-            ફોર્મ ભરવા અને સબમિટ કરવા માટે પહેલા Login / Register કરો
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            લોગિન કર્યા પછી તમે તમારું ફોર્મ ભરી શકશો અને તમારું ભરેલું ફોર્મ જોઈ શકશો.
+      {!userId && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3.5 py-2.5">
+          <p className="text-xs font-bold text-amber-200 sm:text-sm">
+            ફોર્મ સબમિટ કરવા માટે Login / Register જરૂરી છે.
           </p>
           <button
             type="button"
             onClick={onRequireAuth}
-            className="mt-4 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-6 py-2.5 text-sm font-black text-slate-950 shadow-lg transition hover:brightness-105"
+            className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-black text-slate-950 transition hover:bg-amber-300"
           >
-            Login / Register કરો
+            Login / Register
           </button>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      )}
+
+      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-200 sm:text-sm">
@@ -281,10 +279,13 @@ export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
           disabled={submitting}
           className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-5 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:brightness-105 disabled:opacity-50"
         >
-          {submitting ? 'સબમિટ થઈ રહ્યું છે...' : 'ફોર્મ સબમિટ કરો'}
+          {submitting
+            ? 'સબમિટ થઈ રહ્યું છે...'
+            : userId
+              ? 'ફોર્મ સબમિટ કરો'
+              : 'ફોર્મ સબમિટ કરો (Login જરૂરી)'}
         </button>
       </form>
-      )}
 
       {userId && myForms.length > 0 && (
         <div className="mt-6 border-t border-slate-800 pt-5">
