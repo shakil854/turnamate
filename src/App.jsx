@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AdminPanel } from './components/AdminPanel'
 import { PlayerForm } from './components/PlayerForm'
 import { PosterHero } from './components/PosterHero'
@@ -23,18 +23,6 @@ function App() {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [showAuthOrAdmin, setShowAuthOrAdmin] = useState(false)
-
-  const fetchPublicData = useCallback(async () => {
-    const { data: settingsRow } = await supabase
-      .from('tournament_settings')
-      .select('*')
-      .eq('id', 1)
-      .single()
-
-    if (settingsRow) {
-      setSettings(settingsRow)
-    }
-  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -137,11 +125,7 @@ function App() {
 
       <main className="mx-auto max-w-5xl px-3 py-4 sm:px-4 sm:py-8">
         {showAuthOrAdmin && (!session || isAdmin) ? (
-          <AdminPanel
-            key={settings.updated_at ?? 'default'}
-            settings={settings}
-            onSettingsUpdated={fetchPublicData}
-          />
+          <AdminPanel settings={settings} />
         ) : (
           <>
             <PosterHero settings={settings} />

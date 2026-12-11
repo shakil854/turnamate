@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { SubmittedFormCard } from './SubmittedFormCard'
 
-export function AdminPanel({ settings, onSettingsUpdated }) {
+export function AdminPanel({ settings }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loadingAuth, setLoadingAuth] = useState(true)
@@ -13,22 +13,7 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
   const [password, setPassword] = useState('')
   const [authMsg, setAuthMsg] = useState(null)
 
-  const [tab, setTab] = useState('players')
   const [players, setPlayers] = useState([])
-  const [settingsForm, setSettingsForm] = useState({
-    organizer: settings.organizer,
-    title: settings.title,
-    max_teams: settings.max_teams,
-    entry_fee: settings.entry_fee,
-    sponsorship_deadline: settings.sponsorship_deadline,
-    sponsorship_note: settings.sponsorship_note,
-    contact_numbers: Array.isArray(settings.contact_numbers)
-      ? settings.contact_numbers.join(', ')
-      : '',
-    footer_line_1: settings.footer_line_1,
-    footer_line_2: settings.footer_line_2,
-  })
-  const [savingSettings, setSavingSettings] = useState(false)
   const [generatingPdf, setGeneratingPdf] = useState(false)
   const pdfContainerRef = useRef(null)
 
@@ -102,36 +87,6 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
       } else {
         setAuthMsg({ type: 'success', text: 'Account created and signed in!' })
       }
-    }
-  }
-
-  const handleSaveSettings = async (e) => {
-    e.preventDefault()
-    setSavingSettings(true)
-    const contactList = settingsForm.contact_numbers
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-
-    const { error } = await supabase
-      .from('tournament_settings')
-      .update({
-        organizer: settingsForm.organizer.trim(),
-        title: settingsForm.title.trim(),
-        max_teams: Number(settingsForm.max_teams) || 16,
-        entry_fee: Number(settingsForm.entry_fee) || 3000,
-        sponsorship_deadline: settingsForm.sponsorship_deadline.trim(),
-        sponsorship_note: settingsForm.sponsorship_note.trim(),
-        contact_numbers: contactList,
-        footer_line_1: settingsForm.footer_line_1.trim(),
-        footer_line_2: settingsForm.footer_line_2.trim(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', 1)
-
-    setSavingSettings(false)
-    if (!error) {
-      onSettingsUpdated?.()
     }
   }
 
@@ -256,7 +211,9 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
       <section className="rounded-3xl border border-blue-800/60 bg-slate-900/95 p-4 shadow-xl sm:p-6 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
-            <h2 className="text-xl font-extrabold text-white">Admin Dashboard</h2>
+            <h2 className="text-xl font-extrabold text-white">
+              ખેલાડી ફોર્મ ({players.length})
+            </h2>
             <p className="text-xs text-slate-400">{session.user.email}</p>
           </div>
           {players.length > 0 && (
@@ -273,120 +230,23 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('players')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold ${
-              tab === 'players' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
-            }`}
-          >
-            ખેલાડી ફોર્મ ({players.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('settings')}
-            className={`rounded-xl px-4 py-2 text-xs font-bold ${
-              tab === 'settings' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
-            }`}
-          >
-            Poster Settings
-          </button>
+        <div className="mt-5 space-y-5">
+          {players.length === 0 ? (
+            <p className="text-sm text-slate-400">
+              હજુ સુધી કોઈ ખેલાડી ફોર્મ સબમિટ થયું નથી.
+            </p>
+          ) : (
+            players.map((p, idx) => (
+              <SubmittedFormCard
+                key={p.id}
+                player={p}
+                index={idx}
+                organizer={settings.organizer}
+                title={settings.title}
+              />
+            ))
+          )}
         </div>
-
-        {tab === 'players' && (
-          <div className="mt-5 space-y-5">
-            {players.length === 0 ? (
-              <p className="text-sm text-slate-400">
-                હજુ સુધી કોઈ ખેલાડી ફોર્મ સબમિટ થયું નથી.
-              </p>
-            ) : (
-              players.map((p, idx) => (
-                <SubmittedFormCard
-                  key={p.id}
-                  player={p}
-                  index={idx}
-                  organizer={settings.organizer}
-                  title={settings.title}
-                />
-              ))
-            )}
-          </div>
-        )}
-
-        {tab === 'settings' && (
-          <form onSubmit={handleSaveSettings} className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">Organizer</label>
-              <input
-                value={settingsForm.organizer}
-                onChange={(e) => setSettingsForm({ ...settingsForm, organizer: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">Title</label>
-              <input
-                value={settingsForm.title}
-                onChange={(e) => setSettingsForm({ ...settingsForm, title: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">Max Teams</label>
-              <input
-                type="number"
-                value={settingsForm.max_teams}
-                onChange={(e) => setSettingsForm({ ...settingsForm, max_teams: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
-                Entry Fee (₹)
-              </label>
-              <input
-                type="number"
-                value={settingsForm.entry_fee}
-                onChange={(e) => setSettingsForm({ ...settingsForm, entry_fee: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
-                Sponsorship Deadline
-              </label>
-              <input
-                value={settingsForm.sponsorship_deadline}
-                onChange={(e) =>
-                  setSettingsForm({ ...settingsForm, sponsorship_deadline: e.target.value })
-                }
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
-                Contact Numbers (comma separated)
-              </label>
-              <input
-                value={settingsForm.contact_numbers}
-                onChange={(e) =>
-                  setSettingsForm({ ...settingsForm, contact_numbers: e.target.value })
-                }
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <button
-                type="submit"
-                disabled={savingSettings}
-                className="rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-black text-slate-950 hover:bg-amber-300"
-              >
-                {savingSettings ? 'Saving...' : 'Save Poster Settings'}
-              </button>
-            </div>
-          </form>
-        )}
       </section>
 
       {/* Off-screen A4 pages (6 players per page, 2-column card grid) for PDF generation */}
