@@ -264,7 +264,7 @@ export function PlayerForm({ userId, organizer, title }) {
           <h3 className="text-sm font-extrabold text-sky-200 sm:text-base">
             તમારા ભરેલા ફોર્મ ({myForms.length})
           </h3>
-          <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <div className="mt-3 space-y-4">
             {myForms.map((item, idx) => (
               <SubmittedFormCard
                 key={item.id}

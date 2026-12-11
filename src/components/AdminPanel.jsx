@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import html2canvas from 'html2canvas-pro'
+import { jsPDF } from 'jspdf'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { SubmittedFormCard } from './SubmittedFormCard'
 
@@ -27,6 +29,8 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
     footer_line_2: settings.footer_line_2,
   })
   const [savingSettings, setSavingSettings] = useState(false)
+  const [generatingPdf, setGeneratingPdf] = useState(false)
+  const pdfContainerRef = useRef(null)
 
   const loadAdminData = useCallback(async () => {
     const { data: playerRows } = await supabase
@@ -131,6 +135,34 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
     }
   }
 
+  const handleDownloadPdf = async () => {
+    if (!pdfContainerRef.current || players.length === 0) return
+    setGeneratingPdf(true)
+    try {
+      const pageNodes = Array.from(pdfContainerRef.current.children)
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+      const pageWidth = pdf.internal.pageSize.getWidth()
+      const pageHeight = pdf.internal.pageSize.getHeight()
+
+      for (let i = 0; i < pageNodes.length; i += 1) {
+        const canvas = await html2canvas(pageNodes[i], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        })
+        const imgData = canvas.toDataURL('image/jpeg', 0.92)
+        if (i > 0) {
+          pdf.addPage()
+        }
+        pdf.addImage(imgData, 'JPEG', 0, 0, pageWidth, pageHeight)
+      }
+
+      pdf.save('kheladi-forms.pdf')
+    } finally {
+      setGeneratingPdf(false)
+    }
+  }
+
   if (loadingAuth) {
     return (
       <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-8 text-center text-sm text-slate-400">
@@ -230,10 +262,13 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
           {players.length > 0 && (
             <button
               type="button"
-              onClick={() => window.print()}
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 shadow transition hover:bg-emerald-400"
+              disabled={generatingPdf}
+              onClick={handleDownloadPdf}
+              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 shadow transition hover:bg-emerald-400 disabled:opacity-60"
             >
-              📄 બધા ફોર્મની એક જ PDF (ફોટો સાથે)
+              {generatingPdf
+                ? 'PDF બની રહી છે...'
+                : '📄 બધા ફોર્મની PDF ડાઉનલોડ કરો (ફોટો સાથે)'}
             </button>
           )}
         </div>
@@ -260,9 +295,9 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
         </div>
 
         {tab === 'players' && (
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <div className="mt-5 space-y-5">
             {players.length === 0 ? (
-              <p className="text-sm text-slate-400 md:col-span-2">
+              <p className="text-sm text-slate-400">
                 હજુ સુધી કોઈ ખેલાડી ફોર્મ સબમિટ થયું નથી.
               </p>
             ) : (
@@ -354,28 +389,26 @@ export function AdminPanel({ settings, onSettingsUpdated }) {
         )}
       </section>
 
-      {/* Printable Combined PDF Layout (all player forms with photos in one PDF) */}
-      <section className="hidden bg-white text-slate-900 print:block">
-        <div className="mb-4 border-b-2 border-slate-800 pb-2 text-center">
-          <p className="text-xs font-bold text-red-700">{settings.organizer}</p>
-          <h1 className="text-lg font-black text-slate-900">{settings.title}</h1>
-          <p className="text-[11px] font-semibold text-slate-600">
-            કુલ ખેલાડી ફોર્મ: {players.length}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          {players.map((p, idx) => (
+      {/* Off-screen A4 pages (1 form = 1 full A4 page) for direct PDF generation */}
+      <div
+        ref={pdfContainerRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed top-0 -left-[9999px] space-y-4 bg-white"
+      >
+        {players.map((p, idx) => (
+          <div key={p.id}>
             <SubmittedFormCard
-              key={p.id}
               player={p}
               index={idx}
               organizer={settings.organizer}
               title={settings.title}
+              entryFee={settings.entry_fee}
+              contacts={settings.contact_numbers}
+              fullPage
             />
-          ))}
-        </div>
-      </section>
+          </div>
+        ))}
+      </div>
     </>
   )
 }
