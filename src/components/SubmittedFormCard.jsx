@@ -16,6 +16,7 @@ export function SubmittedFormCard({
   contacts = [],
   fullPage = false,
   onDelete,
+  onRestore,
 }) {
   const formNumber = String(index + 1).padStart(2, '0')
   const contactList = Array.isArray(contacts) ? contacts : []
@@ -213,7 +214,7 @@ export function SubmittedFormCard({
         </div>
 
         {/* Passport-style Photo Box */}
-        <div className="flex shrink-0 flex-col items-center gap-2">
+        <div className="shrink-0 self-center sm:self-start">
           {player.photo_url ? (
             <img
               src={player.photo_url}
@@ -226,17 +227,44 @@ export function SubmittedFormCard({
               ફોટો નથી
             </div>
           )}
-          {onDelete && (
+        </div>
+      </div>
+
+      {/* Soft Delete Audit Info (when deleted) */}
+      {player.deleted_at && (
+        <div className="border-t border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-900">
+          <p>
+            <span className="font-extrabold">ડિલીટ કરનાર:</span>{' '}
+            {player.deleted_by_email || 'Admin'}
+          </p>
+          <p className="mt-0.5">
+            <span className="font-extrabold">કારણ / નોંધ:</span>{' '}
+            {player.delete_reason || '-'}
+          </p>
+          {onRestore && (
             <button
               type="button"
-              onClick={() => onDelete(player)}
-              className="w-full rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow transition hover:bg-red-700 print:hidden"
+              onClick={() => onRestore(player)}
+              className="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow transition hover:bg-emerald-700"
             >
-              Delete
+              Restore Form
             </button>
           )}
         </div>
-      </div>
+      )}
+
+      {/* Delete Button at the very bottom of the form */}
+      {onDelete && !player.deleted_at && (
+        <div className="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-right print:hidden">
+          <button
+            type="button"
+            onClick={() => onDelete(player)}
+            className="w-full rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold text-white shadow transition hover:bg-red-700 sm:w-auto"
+          >
+            🗑️ Delete Form
+          </button>
+        </div>
+      )}
     </div>
   )
 }

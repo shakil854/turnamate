@@ -13,11 +13,17 @@ export function AdminPanel({ settings }) {
   const [password, setPassword] = useState('')
   const [authMsg, setAuthMsg] = useState(null)
 
+  const [tab, setTab] = useState('active')
   const [players, setPlayers] = useState([])
   const [generatingPdf, setGeneratingPdf] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteReason, setDeleteReason] = useState('')
+  const [deleteError, setDeleteError] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const pdfContainerRef = useRef(null)
+
+  const activePlayers = players.filter((p) => !p.deleted_at)
+  const deletedPlayers = players.filter((p) => Boolean(p.deleted_at))
 
   const loadAdminData = useCallback(async () => {
     const { data: playerRows } = await supabase
@@ -93,7 +99,7 @@ export function AdminPanel({ settings }) {
   }
 
   const handleDownloadPdf = async () => {
-    if (!pdfContainerRef.current || players.length === 0) return
+    if (!pdfContainerRef.current || activePlayers.length === 0) return
     setGeneratingPdf(true)
     try {
       const pageNodes = Array.from(pdfContainerRef.current.children)
@@ -120,12 +126,44 @@ export function AdminPanel({ settings }) {
     }
   }
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = async (e) => {
+    e.preventDefault()
     if (!deleteTarget) return
+    const trimmedReason = deleteReason.trim()
+    if (!trimmedReason) {
+      setDeleteError('કૃપા કરીને ડિલીટ કરવાનું કારણ / નોંધ લખો.')
+      return
+    }
+    setDeleteError(null)
     setDeleting(true)
-    await supabase.from('player_registrations').delete().eq('id', deleteTarget.id)
+    const { error } = await supabase
+      .from('player_registrations')
+      .update({
+        deleted_at: new Date().toISOString(),
+        deleted_by_email: session?.user?.email ?? 'Admin',
+        delete_reason: trimmedReason,
+      })
+      .eq('id', deleteTarget.id)
+
     setDeleting(false)
+    if (error) {
+      setDeleteError(error.message)
+      return
+    }
     setDeleteTarget(null)
+    setDeleteReason('')
+    await loadAdminData()
+  }
+
+  const handleRestore = async (player) => {
+    await supabase
+      .from('player_registrations')
+      .update({
+        deleted_at: null,
+        deleted_by_email: null,
+        delete_reason: null,
+      })
+      .eq('id', player.id)
     await loadAdminData()
   }
 
@@ -223,11 +261,11 @@ export function AdminPanel({ settings }) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
             <h2 className="text-xl font-extrabold text-white">
-              ખેલાડી ફોર્મ ({players.length})
+              ખેલાડી ફોર્મ ({activePlayers.length})
             </h2>
             <p className="text-xs text-slate-400">{session.user.email}</p>
           </div>
-          {players.length > 0 && (
+          {activePlayers.length > 0 && (
             <button
               type="button"
               disabled={generatingPdf}
@@ -241,36 +279,78 @@ export function AdminPanel({ settings }) {
           )}
         </div>
 
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setTab('active')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              tab === 'active' ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            ખેલાડી ફોર્મ ({activePlayers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('deleted')}
+            className={`rounded-xl px-4 py-2 text-xs font-bold ${
+              tab === 'deleted' ? 'bg-red-500 text-white' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            ડિલીટ થયેલ ({deletedPlayers.length})
+          </button>
+        </div>
+
         <div className="mt-5 space-y-5">
-          {players.length === 0 ? (
+          {tab === 'active' ? (
+            activePlayers.length === 0 ? (
+              <p className="text-sm text-slate-400">
+                હજુ સુધી કોઈ ખેલાડી ફોર્મ સબમિટ થયું નથી.
+              </p>
+            ) : (
+              activePlayers.map((p, idx) => (
+                <SubmittedFormCard
+                  key={p.id}
+                  player={p}
+                  index={idx}
+                  organizer={settings.organizer}
+                  title={settings.title}
+                  onDelete={(player) => {
+                    setDeleteTarget(player)
+                    setDeleteReason('')
+                    setDeleteError(null)
+                  }}
+                />
+              ))
+            )
+          ) : deletedPlayers.length === 0 ? (
             <p className="text-sm text-slate-400">
-              હજુ સુધી કોઈ ખેલાડી ફોર્મ સબમિટ થયું નથી.
+              કોઈ ડિલીટ થયેલ ફોર્મ નથી.
             </p>
           ) : (
-            players.map((p, idx) => (
+            deletedPlayers.map((p, idx) => (
               <SubmittedFormCard
                 key={p.id}
                 player={p}
                 index={idx}
                 organizer={settings.organizer}
                 title={settings.title}
-                onDelete={(player) => setDeleteTarget(player)}
+                onRestore={handleRestore}
               />
             ))
           )}
         </div>
       </section>
 
-      {/* Off-screen A4 pages (6 players per page, 2-column card grid) for PDF generation */}
+      {/* Off-screen A4 pages (6 active players per page, 2-column card grid) for PDF generation */}
       <div
         ref={pdfContainerRef}
         aria-hidden="true"
         className="pointer-events-none fixed top-0 -left-[9999px] space-y-4 bg-white"
       >
         {Array.from(
-          { length: Math.ceil(players.length / 6) },
+          { length: Math.ceil(activePlayers.length / 6) },
           (_, pageIdx) => {
-            const pagePlayers = players.slice(pageIdx * 6, pageIdx * 6 + 6)
+            const pagePlayers = activePlayers.slice(pageIdx * 6, pageIdx * 6 + 6)
             return (
               <div
                 key={`pdf-page-${pageIdx}`}
@@ -339,39 +419,66 @@ export function AdminPanel({ settings }) {
           },
         )}
       </div>
-      {/* Delete Confirmation Popup Modal */}
+      {/* Soft Delete Confirmation Popup Modal with Reason */}
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl border border-red-500/40 bg-slate-900 p-5 text-center shadow-2xl">
-            <h3 className="text-base font-black text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={handleConfirmDelete}
+            className="w-full max-w-sm rounded-2xl border border-red-500/40 bg-slate-900 p-5 shadow-2xl"
+          >
+            <h3 className="text-center text-base font-black text-white">
               ફોર્મ ડિલીટ કરવું છે?
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              શું તમે ખરેખર{' '}
+            <p className="mt-1.5 text-center text-xs leading-relaxed text-slate-300">
               <span className="font-extrabold text-amber-300">
                 {deleteTarget.name}
               </span>{' '}
-              ({deleteTarget.mobile}) નું ફોર્મ ડિલીટ કરવા માંગો છો?
+              ({deleteTarget.mobile})
             </p>
-            <div className="mt-5 flex gap-3">
+            <p className="mt-0.5 text-center text-[11px] text-slate-400">
+              ડિલીટ કરનાર: {session.user.email}
+            </p>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-xs font-bold text-slate-200">
+                ડિલીટ કરવાનું કારણ / નોંધ *
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="દા.ત. ડુપ્લિકેટ ફોર્મ, ખોટો ફોટો..."
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-red-400 focus:outline-none"
+              />
+            </div>
+
+            {deleteError && (
+              <p className="mt-2 text-xs font-bold text-red-400">{deleteError}</p>
+            )}
+
+            <div className="mt-4 flex gap-3">
               <button
                 type="button"
                 disabled={deleting}
-                onClick={() => setDeleteTarget(null)}
+                onClick={() => {
+                  setDeleteTarget(null)
+                  setDeleteReason('')
+                  setDeleteError(null)
+                }}
                 className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
               >
                 રદ કરો
               </button>
               <button
-                type="button"
+                type="submit"
                 disabled={deleting}
-                onClick={handleConfirmDelete}
                 className="flex-1 rounded-xl bg-red-600 py-2 text-xs font-black text-white transition hover:bg-red-500 disabled:opacity-50"
               >
                 {deleting ? 'ડિલીટ થઈ રહ્યું છે...' : 'હા, ડિલીટ કરો'}
               </button>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </>

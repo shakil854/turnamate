@@ -32,6 +32,7 @@ export function PlayerForm({ userId, organizer, title }) {
       .from('player_registrations')
       .select('*')
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
     setMyForms(data ?? [])
   }, [userId])
@@ -43,6 +44,7 @@ export function PlayerForm({ userId, organizer, title }) {
       .from('player_registrations')
       .select('*')
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .then(({ data }) => {
         if (!cancelled) setMyForms(data ?? [])
