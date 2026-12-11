@@ -145,7 +145,6 @@ function App() {
         ) : (
           <>
             <PosterHero settings={settings} />
-            <PoweredByBanner variant="compact" />
             <PlayerForm
               userId={session?.user?.id ?? null}
               organizer={settings.organizer}
