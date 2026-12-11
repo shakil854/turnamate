@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useState } from 'react'
+import { AdminPanel } from './components/AdminPanel'
+import { PosterHero } from './components/PosterHero'
+import { supabase } from './lib/supabase'
+
+const DEFAULT_SETTINGS = {
+  organizer: 'વીડી ભોજપરા મિત્ર મંડળ દ્વારા આયોજિત',
+  title: 'રાત્રિ પ્રકાશ ઓકશન શુટીંગ વોલીબોલ ટુર્નામેન્ટ',
+  max_teams: 16,
+  entry_fee: 3000,
+  sponsorship_deadline: '13-12-2026 (રવિવાર), સાંજ સુધી છે.',
+  sponsorship_note:
+    'સ્પોન્સરશિપમાં ભાગ લેવા માંગતા ભાઈઓએ નીચે આપેલા નંબર પર કોન્ટેક કરવો.',
+  contact_numbers: ['7359844486', '9825374456', '9724365862'],
+  footer_line_1: 'આપ સૌનો સહકાર અને સાથ અમારે માટે અમૂલ્ય છે.',
+  footer_line_2: 'આવો, સાથે મળીને ટુર્નામેન્ટને સફળ બનાવીએ !',
+}
+
+function App() {
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [showAdmin, setShowAdmin] = useState(false)
+
+  const fetchPublicData = useCallback(async () => {
+    const { data: settingsRow } = await supabase
+      .from('tournament_settings')
+      .select('*')
+      .eq('id', 1)
+      .single()
+
+    if (settingsRow) {
+      setSettings(settingsRow)
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    supabase
+      .from('tournament_settings')
+      .select('*')
+      .eq('id', 1)
+      .single()
+      .then(({ data: settingsRow }) => {
+        if (!cancelled && settingsRow) {
+          setSettings(settingsRow)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return (
+    <div className="min-h-screen bg-[#050d26] text-slate-100">
+      <nav className="border-b border-blue-900/50 bg-[#050d26]/90 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="text-lg sm:text-xl" aria-hidden="true">
+              🏐
+            </span>
+            <span className="text-xs font-extrabold text-amber-300 sm:text-base">
+              વીડી ભોજપરા મિત્ર મંડળ
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdmin((v) => !v)}
+            className="rounded-xl border border-blue-700/60 bg-blue-950/70 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-blue-900"
+          >
+            {showAdmin ? '← પોસ્ટર જુઓ' : 'Login / Register'}
+          </button>
+        </div>
+      </nav>
+
+      <main className="mx-auto max-w-5xl px-3 py-4 sm:px-4 sm:py-8">
+        {showAdmin ? (
+          <AdminPanel
+            key={settings.updated_at ?? 'default'}
+            settings={settings}
+            onSettingsUpdated={fetchPublicData}
+          />
+        ) : (
+          <PosterHero settings={settings} />
+        )}
+      </main>
+    </div>
+  )
+}
+
+export default App
