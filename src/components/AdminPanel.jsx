@@ -15,6 +15,8 @@ export function AdminPanel({ settings }) {
 
   const [players, setPlayers] = useState([])
   const [generatingPdf, setGeneratingPdf] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const pdfContainerRef = useRef(null)
 
   const loadAdminData = useCallback(async () => {
@@ -116,6 +118,15 @@ export function AdminPanel({ settings }) {
     } finally {
       setGeneratingPdf(false)
     }
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    await supabase.from('player_registrations').delete().eq('id', deleteTarget.id)
+    setDeleting(false)
+    setDeleteTarget(null)
+    await loadAdminData()
   }
 
   if (loadingAuth) {
@@ -243,6 +254,7 @@ export function AdminPanel({ settings }) {
                 index={idx}
                 organizer={settings.organizer}
                 title={settings.title}
+                onDelete={(player) => setDeleteTarget(player)}
               />
             ))
           )}
@@ -327,6 +339,41 @@ export function AdminPanel({ settings }) {
           },
         )}
       </div>
+      {/* Delete Confirmation Popup Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-2xl border border-red-500/40 bg-slate-900 p-5 text-center shadow-2xl">
+            <h3 className="text-base font-black text-white">
+              ફોર્મ ડિલીટ કરવું છે?
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              શું તમે ખરેખર{' '}
+              <span className="font-extrabold text-amber-300">
+                {deleteTarget.name}
+              </span>{' '}
+              ({deleteTarget.mobile}) નું ફોર્મ ડિલીટ કરવા માંગો છો?
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2 text-xs font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-50"
+              >
+                રદ કરો
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="flex-1 rounded-xl bg-red-600 py-2 text-xs font-black text-white transition hover:bg-red-500 disabled:opacity-50"
+              >
+                {deleting ? 'ડિલીટ થઈ રહ્યું છે...' : 'હા, ડિલીટ કરો'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }

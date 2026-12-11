@@ -15,6 +15,7 @@ export function SubmittedFormCard({
   entryFee = 3000,
   contacts = [],
   fullPage = false,
+  onDelete,
 }) {
   const formNumber = String(index + 1).padStart(2, '0')
   const contactList = Array.isArray(contacts) ? contacts : []
@@ -212,7 +213,7 @@ export function SubmittedFormCard({
         </div>
 
         {/* Passport-style Photo Box */}
-        <div className="shrink-0">
+        <div className="flex shrink-0 flex-col items-center gap-2">
           {player.photo_url ? (
             <img
               src={player.photo_url}
@@ -224,6 +225,15 @@ export function SubmittedFormCard({
             <div className="flex h-32 w-28 items-center justify-center rounded-xl border-2 border-dashed border-slate-400 bg-slate-100 text-xs font-bold text-slate-500">
               ફોટો નથી
             </div>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(player)}
+              className="w-full rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow transition hover:bg-red-700 print:hidden"
+            >
+              Delete
+            </button>
           )}
         </div>
       </div>

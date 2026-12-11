@@ -117,7 +117,11 @@ export function PlayerForm({ userId, organizer, title }) {
     setSubmitting(false)
 
     if (insertError) {
-      setFeedback({ type: 'error', text: insertError.message })
+      const msg =
+        insertError.code === '23505'
+          ? 'આ મોબાઇલ નંબરથી ફોર્મ પહેલેથી ભરાયેલું છે! એક મોબાઇલ નંબરથી એક જ ફોર્મ ભરી શકાય છે.'
+          : insertError.message
+      setFeedback({ type: 'error', text: msg })
       return
     }
 
