@@ -5,6 +5,7 @@ const ALL_POSITIONS = [
   'લેફ્ટ પોઇન્ટ',
   'રાઇટ કવર',
   'લેફ્ટ કવર',
+  'ઓલ રાઉન્ડર',
 ]
 
 export function SubmittedFormCard({
