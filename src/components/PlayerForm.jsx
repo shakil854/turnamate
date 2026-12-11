@@ -11,7 +11,7 @@ const POSITIONS = [
   'લેફ્ટ કવર',
 ]
 
-export function PlayerForm({ userId, organizer, title }) {
+export function PlayerForm({ userId, organizer, title, onRequireAuth }) {
   const [name, setName] = useState('')
   const [village, setVillage] = useState('')
   const [mobile, setMobile] = useState('')
@@ -71,6 +71,15 @@ export function PlayerForm({ userId, organizer, title }) {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setFeedback(null)
+
+    if (!userId) {
+      setFeedback({
+        type: 'error',
+        text: 'ફોર્મ સબમિટ કરવા માટે પહેલા Login અથવા Register કરો.',
+      })
+      onRequireAuth?.()
+      return
+    }
 
     if (!position) {
       setFeedback({ type: 'error', text: 'કૃપા કરીને તમારી જગ્યા પસંદ કરો.' })
@@ -160,7 +169,24 @@ export function PlayerForm({ userId, organizer, title }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      {!userId ? (
+        <div className="mt-5 rounded-2xl border border-amber-400/30 bg-slate-950/90 p-5 text-center">
+          <p className="text-sm font-extrabold text-white sm:text-base">
+            ફોર્મ ભરવા અને સબમિટ કરવા માટે પહેલા Login / Register કરો
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            લોગિન કર્યા પછી તમે તમારું ફોર્મ ભરી શકશો અને તમારું ભરેલું ફોર્મ જોઈ શકશો.
+          </p>
+          <button
+            type="button"
+            onClick={onRequireAuth}
+            className="mt-4 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 px-6 py-2.5 text-sm font-black text-slate-950 shadow-lg transition hover:brightness-105"
+          >
+            Login / Register કરો
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-200 sm:text-sm">
@@ -258,6 +284,7 @@ export function PlayerForm({ userId, organizer, title }) {
           {submitting ? 'સબમિટ થઈ રહ્યું છે...' : 'ફોર્મ સબમિટ કરો'}
         </button>
       </form>
+      )}
 
       {userId && myForms.length > 0 && (
         <div className="mt-6 border-t border-slate-800 pt-5">

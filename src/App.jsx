@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AdminPanel } from './components/AdminPanel'
 import { PlayerForm } from './components/PlayerForm'
 import { PosterHero } from './components/PosterHero'
+import { PoweredByBanner } from './components/PoweredByBanner'
 import { supabase } from './lib/supabase'
 
 const DEFAULT_SETTINGS = {
@@ -144,14 +145,18 @@ function App() {
         ) : (
           <>
             <PosterHero settings={settings} />
+            <PoweredByBanner variant="compact" />
             <PlayerForm
               userId={session?.user?.id ?? null}
               organizer={settings.organizer}
               title={settings.title}
+              onRequireAuth={() => setShowAuthOrAdmin(true)}
             />
           </>
         )}
       </main>
+
+      <PoweredByBanner variant="footer" />
     </div>
   )
 }
